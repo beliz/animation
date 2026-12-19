@@ -23,11 +23,23 @@ export const MODELS=[
   {id:'underline',name:'Souligné',category:'Annotations',description:'Trait ou double trait',defaults:base({width:590,height:32,thickness:10,roughness:0.5,double:false,duration:3,entry:0.52}),bounds:p=>({w:p.width+60,h:140}),sound:'marker'},
   {id:'chapters',name:'Sommaire animé',category:'Habillage',description:'Progression par chapitre',defaults:base({title:'Au programme',chapters:['Les panneaux','L’onduleur','La batterie','Les résultats'],chapterDuration:3.2,chapterStyle:'list',showNumbers:true,entry:0.5,exit:0.25}),bounds:p=>({w:1390,h:Math.min(950,230+p.chapters.length*112)}),sound:'tick'},
   {id:'player',name:'Lecteur vidéo',category:'Habillage',description:'Mockup player · zone transparente',defaults:base({title:'Comment fonctionne le solaire ?',channel:'Comme un pingouin dans le désert',duration:8,videoImage:'',playerProgress:32,animateProgress:false,progressEnd:56,videoTime:'04:12 / 13:06',showControls:true,showTitle:true,frameColor:'#17242D',frameWidth:1450,frameHeight:810,entry:0.5}),bounds:p=>({w:p.frameWidth+36,h:p.frameHeight+110}),sound:'whoosh'},
-  {id:'browser',name:'Cadre de navigateur',category:'Habillage',description:'Fenêtre transparente · PNG ou vidéo',defaults:base({title:'Mon site web',address:'www.comme-un-pingouin-dans-le-desert.fr',frameWidth:1580,frameHeight:875,chromeHeight:105,frameColor:'#17242D',addressColor:'#263946',strokeColor:'#53717E',insideMode:'transparent',insideColor:'#00FF00',insideOpacity:1,frameOpacity:1,showTab:true,showAddress:true,showNav:true,cornerRadius:18,strokeWidth:3,entry:0,exit:0,duration:12,sound:false}),bounds:p=>({w:p.frameWidth+12,h:p.frameHeight+12}),sound:'whoosh'},
-  {id:'search',name:'Recherche Google',category:'Web',description:'Saisie progressive et clic optionnel',defaults:base({query:'Est-ce rentable d’installer des panneaux solaires ?',title:'Recherche',address:'google.com',frameWidth:1560,frameHeight:855,chromeHeight:100,frameColor:'#17242D',addressColor:'#263946',strokeColor:'#53717E',pageColor:'#F7F9FA',searchInk:'#19242D',showBrowser:true,showTab:true,showAddress:true,showNav:true,cornerRadius:18,strokeWidth:3,frameOpacity:1,typingSpeed:16,typingDelay:.45,clickSearch:true,clickDelay:.48,typingSound:true,buttonLabel:'Rechercher',duration:7,entry:.45,exit:.3}),bounds:p=>({w:p.frameWidth+12,h:p.frameHeight+12}),sound:'click'},
+  {id:'browser',name:'Cadre de navigateur',category:'Habillage',description:'Fenêtre transparente · PNG ou vidéo',defaults:base({address:'www.comme-un-pingouin-dans-le-desert.fr',frameWidth:1580,frameHeight:875,chromeHeight:64,frameColor:'#17242D',addressColor:'#263946',strokeColor:'#53717E',insideMode:'transparent',insideColor:'#00FF00',insideOpacity:1,frameOpacity:1,showAddress:true,showNav:true,cornerRadius:18,strokeWidth:3,entry:0,exit:0,duration:12,sound:false}),bounds:p=>({w:p.frameWidth+12,h:p.frameHeight+12}),sound:'whoosh'},
+  {id:'search',name:'Recherche Google',category:'Web',description:'Saisie progressive et clic optionnel',defaults:base({query:'Est-ce rentable d’installer des panneaux solaires ?',address:'google.com',frameWidth:1560,frameHeight:855,chromeHeight:64,frameColor:'#17242D',addressColor:'#263946',strokeColor:'#53717E',pageColor:'#F7F9FA',searchInk:'#19242D',showBrowser:true,showAddress:true,showNav:true,cornerRadius:18,strokeWidth:3,frameOpacity:1,typingSpeed:16,typingDelay:.45,clickSearch:true,clickDelay:.48,typingSound:true,buttonLabel:'Rechercher',duration:7,entry:.45,exit:.3}),bounds:p=>({w:p.frameWidth+12,h:p.frameHeight+12}),sound:'click'},
 ];
 export const clone=p=>JSON.parse(JSON.stringify(p));
 export const getModel=id=>MODELS.find(m=>m.id===id)||MODELS[0];
+export function normalizeParams(id,saved={}){
+  const p={...clone(getModel(id).defaults),...clone(saved)};
+  if(id==='browser'||id==='search'){
+    delete p.showTab;delete p.title;
+    p.chromeHeight=compactChromeHeight(p);
+  }
+  return p;
+}
+function compactChromeHeight(p){
+  const h=Number(p.chromeHeight);
+  return Number.isFinite(h)&&h<=86?clamp(h,52,86):64;
+}
 export const getDuration=(id,p)=>{
   const requested=Math.max(0.2,Number(p.duration)||3);
   if(id==='chapters')return Math.max(1,p.chapters.length)*Math.max(0.5,Number(p.chapterDuration)||3.2);
@@ -91,7 +103,8 @@ const cachedImages=new Map();
 export function registerImage(url){if(!url)return Promise.resolve(null);if(cachedImages.has(url))return cachedImages.get(url).promise;const image=new Image();const promise=new Promise(resolve=>{image.onload=()=>resolve(image);image.onerror=()=>resolve(null)});cachedImages.set(url,{image,promise});image.src=url;return promise}
 function imageOf(url){const i=cachedImages.get(url)?.image;return i?.complete&&i.naturalWidth?i:null}
 function drawContain(ctx,img,x,y,w,h){const s=Math.min(w/img.naturalWidth,h/img.naturalHeight);ctx.drawImage(img,x+(w-img.naturalWidth*s)/2,y+(h-img.naturalHeight*s)/2,img.naturalWidth*s,img.naturalHeight*s)}
-export async function preload(p){await Promise.all([registerImage(p.videoImage),...(p.comments||[]).flatMap(c=>[registerImage(c.avatar),registerImage(c.image)])])}
+const GOOGLE_LOGO='/google-logo.png';
+export async function preload(p){await Promise.all([registerImage(GOOGLE_LOGO),registerImage(p.videoImage),...(p.comments||[]).flatMap(c=>[registerImage(c.avatar),registerImage(c.image)])])}
 function commentPositions(p,n){
   const r=rand(Number(p.seed)||1),maxW=Math.min(p.cardWidth,995),cols=2,used=[];let grid=[[-1,-1],[1,.3],[-.65,1],[1,-.8],[.45,1],[-1,.1]];
   // Shuffle fixed lanes to create natural scattered placement without changing between frames.
@@ -140,30 +153,34 @@ function player(ctx,p,theme,t,d){
   if(p.showControls){const by=y+h-barH+10,px=x+28,pw=w-56,f=clamp((p.animateProgress?lerp(p.playerProgress,p.progressEnd,clamp(t/d)):p.playerProgress)/100);line(ctx,px,by,px+pw,by,'#627683',5);line(ctx,px,by,px+pw*f,by,a,5);ctx.fillStyle=a;ctx.beginPath();ctx.arc(px+pw*f,by,7,0,Math.PI*2);ctx.fill();ctx.fillStyle=ink;ctx.beginPath();ctx.moveTo(px+2,by+19);ctx.lineTo(px+2,by+43);ctx.lineTo(px+18,by+31);ctx.closePath();ctx.fill();txt(ctx,'♪',px+62,by+31,theme,27,ink,500,'center','body');txt(ctx,p.videoTime,px+103,by+31,theme,21,ink,400,'left','body');txt(ctx,'CC   ⛶',x+w-32,by+31,theme,25,ink,500,'right','body')}
   ctx.restore()
 }
-// Shared, original browser mockup. Its content aperture is never painted in alpha mode.
+// Shared compact, single-row browser mockup. The same curved aperture is used
+// for the frame cutout, alpha punch, color fills and search page clipping.
+export function browserAperture(p){
+  const w=p.frameWidth,h=p.frameHeight,sh=compactChromeHeight(p),inset=Math.max(3,p.strokeWidth),r=Math.max(0,Math.min(p.cornerRadius,40)-inset);
+  return {x:-w/2+inset,y:-h/2+sh,w:w-inset*2,h:h-sh-inset,radii:[0,0,r,r]};
+}
+function aperturePath(ctx,ap){ctx.roundRect(ap.x,ap.y,ap.w,ap.h,ap.radii||0)}
 function browserChrome(ctx,p,theme){
-  const w=p.frameWidth,h=p.frameHeight,x=-w/2,y=-h/2,sh=p.chromeHeight,r=p.cornerRadius,inset=Math.max(3,p.strokeWidth),ap={x:x+inset,y:y+sh,w:w-inset*2,h:h-sh-inset};
+  const w=p.frameWidth,h=p.frameHeight,x=-w/2,y=-h/2,sh=compactChromeHeight(p),r=p.cornerRadius,ap=browserAperture(p);
   ctx.save();ctx.globalAlpha*=p.frameOpacity;
   ctx.save();ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.clip();
-  ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.rect(ap.x,ap.y,ap.w,ap.h);
+  ctx.beginPath();ctx.roundRect(x,y,w,h,r);aperturePath(ctx,ap);
   ctx.fillStyle=p.frameColor;ctx.fill('evenodd');
   ctx.restore();
   if(p.strokeWidth>0)round(ctx,x,y,w,h,r,null,p.strokeColor,p.strokeWidth);
-  const topY=y+25,barY=y+sh-47,barH=35;
-  for(const [i,c] of ['#f46b68','#f5be5a','#62c78b'].entries()){ctx.fillStyle=c;ctx.beginPath();ctx.arc(x+25+i*20,topY,5.5,0,Math.PI*2);ctx.fill()}
-  if(p.showTab){const tx=x+105,tw=Math.min(w*.36,420);round(ctx,tx,y+10,tw,32,8,p.addressColor);txt(ctx,p.title,tx+15,topY,theme,17,p.ink,550,'left','body',tw-48);txt(ctx,'×',tx+tw-17,topY,theme,21,p.ink,400,'center','body')}
-  txt(ctx,'＋',x+w-30,topY,theme,22,p.ink,400,'center','body');
-  if(p.showNav){txt(ctx,'‹',x+26,barY+barH/2,theme,30,p.ink,450,'center','body');txt(ctx,'›',x+58,barY+barH/2,theme,30,p.ink,450,'center','body');txt(ctx,'↻',x+93,barY+barH/2,theme,23,p.ink,400,'center','body')}
-  if(p.showAddress){const bx=x+(p.showNav?122:16),bw=w-(p.showNav?122:16)-48;round(ctx,bx,barY,bw,barH,12,p.addressColor);round(ctx,bx+13,barY+15,13,10,2,null,p.ink,1.5);ctx.strokeStyle=p.ink;ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(bx+19.5,barY+15,4,Math.PI,0);ctx.stroke();txt(ctx,p.address,bx+38,barY+barH/2,theme,19,p.ink,400,'left','body',bw-57)}
+  const midY=y+sh/2,barH=sh-18,barY=midY-barH/2;
+  for(const [i,c] of ['#f46b68','#f5be5a','#62c78b'].entries()){ctx.fillStyle=c;ctx.beginPath();ctx.arc(x+25+i*19,midY,5.5,0,Math.PI*2);ctx.fill()}
+  if(p.showNav){txt(ctx,'‹',x+108,midY,theme,30,p.ink,450,'center','body');txt(ctx,'›',x+143,midY,theme,30,p.ink,450,'center','body');txt(ctx,'↻',x+180,midY,theme,23,p.ink,400,'center','body')}
+  if(p.showAddress){const bx=x+(p.showNav?211:94),bw=x+w-18-bx;round(ctx,bx,barY,bw,barH,Math.min(14,barH/2),p.addressColor);round(ctx,bx+14,midY-1,13,10,2,null,p.ink,1.5);ctx.strokeStyle=p.ink;ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(bx+20.5,midY-1,4,Math.PI,0);ctx.stroke();txt(ctx,p.address,bx+38,midY,theme,22,p.ink,400,'left','body',bw-57)}
   ctx.restore();return ap;
 }
 function browser(ctx,p,theme,t,d){
-  const w=p.frameWidth,h=p.frameHeight,inset=Math.max(3,p.strokeWidth),x=-w/2,y=-h/2,ap={x:x+inset,y:y+p.chromeHeight,w:w-inset*2,h:h-p.chromeHeight-inset};
+  const ap=browserAperture(p);
   // Punch the aperture through any exported outer background too, not just the frame.
-  ctx.save();ctx.beginPath();ctx.roundRect(x,y,w,h,p.cornerRadius);ctx.clip();
-  ctx.globalCompositeOperation='destination-out';ctx.fillStyle='#fff';ctx.fillRect(ap.x,ap.y,ap.w,ap.h);ctx.restore();
+  ctx.save();ctx.beginPath();aperturePath(ctx,ap);
+  ctx.globalCompositeOperation='destination-out';ctx.fillStyle='#fff';ctx.fill();ctx.restore();
   browserChrome(ctx,p,theme);
-  if(p.insideMode==='color')withAlpha(ctx,p.insideOpacity,()=>{ctx.save();ctx.beginPath();ctx.roundRect(x,y,w,h,p.cornerRadius);ctx.clip();ctx.fillStyle=p.insideColor;ctx.fillRect(ap.x,ap.y,ap.w,ap.h);ctx.restore()})
+  if(p.insideMode==='color')withAlpha(ctx,p.insideOpacity,()=>{ctx.beginPath();aperturePath(ctx,ap);ctx.fillStyle=p.insideColor;ctx.fill()})
 }
 function mousePointer(ctx,x,y,s=1){
   ctx.save();ctx.translate(x,y);ctx.scale(s,s);ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(0,38);ctx.lineTo(9,28);ctx.lineTo(16,42);ctx.lineTo(23,38);ctx.lineTo(16,24);ctx.lineTo(30,24);ctx.closePath();ctx.fillStyle='#FFFFFF';ctx.strokeStyle='#18252D';ctx.lineWidth=2.8;ctx.lineJoin='round';ctx.fill();ctx.stroke();ctx.restore()
@@ -171,11 +188,12 @@ function mousePointer(ctx,x,y,s=1){
 function magnifier(ctx,x,y,stroke,scale=1){ctx.save();ctx.translate(x,y);ctx.scale(scale,scale);ctx.strokeStyle=stroke;ctx.lineWidth=3.3;ctx.lineCap='round';ctx.beginPath();ctx.arc(-3,-3,10,0,Math.PI*2);ctx.stroke();line(ctx,5,5,15,15,stroke,3.3);ctx.restore()}
 function search(ctx,p,theme,t,d){
   const ap=p.showBrowser?browserChrome(ctx,p,theme):{x:-p.frameWidth/2,y:-p.frameHeight/2,w:p.frameWidth,h:p.frameHeight},cy=ap.y+ap.h*.44,cx=ap.x+ap.w/2;
-  ctx.save();ctx.beginPath();ctx.rect(ap.x,ap.y,ap.w,ap.h);ctx.clip();ctx.fillStyle=p.pageColor;ctx.fillRect(ap.x,ap.y,ap.w,ap.h);
+  ctx.save();ctx.beginPath();aperturePath(ctx,ap);ctx.clip();ctx.fillStyle=p.pageColor;ctx.fillRect(ap.x,ap.y,ap.w,ap.h);
   const timing=searchTiming(p),n=timing.times.reduce((a,v)=>a+(t>=v?1:0),0),typed=timing.chars.slice(0,n).join('');
   const accent=color(p,theme),ink=p.searchInk,fw=Math.min(ap.w*.78,1050),fh=80,fy=cy-8,fx=cx-fw/2,bw=Math.min(260,fw*.39),bh=57,bx=cx-bw/2,by=fy+fh+26;
-  const dotColors=['#4285F4','#EA4335','#FBBC05','#34A853'];dotColors.forEach((v,i)=>{ctx.fillStyle=v;ctx.beginPath();ctx.arc(cx-49+i*33,cy-162,7.5,0,Math.PI*2);ctx.fill()});
-  txt(ctx,'Recherche Google',cx,cy-110,theme,58,ink,650,'center','body',ap.w*.85);
+  const logo=imageOf(GOOGLE_LOGO);
+  if(logo)drawContain(ctx,logo,cx-156,cy-180,312,110);
+  else txt(ctx,'Google',cx,cy-125,theme,70,'#4285F4',600,'center','body',ap.w*.75);
   ctx.shadowColor='#17242D26';ctx.shadowBlur=15;ctx.shadowOffsetY=6;round(ctx,fx,fy,fw,fh,18,'#FFFFFF','#CCD8DE',2);ctx.shadowBlur=0;ctx.shadowOffsetY=0;
   magnifier(ctx,fx+36,fy+fh/2,'#80949F',.9);
   const tx=fx+69,max=fw-104,size=35;font(ctx,theme,size,500,'body');

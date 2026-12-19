@@ -74,7 +74,7 @@ const server=http.createServer(async(req,res)=>{
     if(req.method==='GET'){
       let file;
       if(url.pathname.startsWith('/exports/')){const name=decodeURIComponent(url.pathname.slice(9));if(path.basename(name)!==name||name.startsWith('.')||!['.mov','.mp4','.webm','.png'].includes(path.extname(name)))throw Error('Fichier invalide.');file=path.join(exportsDir,name)}
-      else{const name=url.pathname==='/'?'index.html':decodeURIComponent(url.pathname.slice(1));if(!['index.html','styles.css','app.js','animations.js','sound.js'].includes(name)){json(res,404,{error:'Introuvable'});return}file=path.join(pub,name)}
+      else{const name=url.pathname==='/'?'index.html':decodeURIComponent(url.pathname.slice(1));if(!['index.html','styles.css','app.js','animations.js','sound.js','google-logo.png'].includes(name)){json(res,404,{error:'Introuvable'});return}file=path.join(pub,name)}
       try{const stat=await fs.stat(file);res.writeHead(200,{'Content-Type':types[path.extname(file)]||'application/octet-stream','Content-Length':stat.size,'Cache-Control':'no-store',...(url.pathname.startsWith('/exports/')?{'Content-Disposition':'attachment; filename="'+path.basename(file)+'"'}:{})});createReadStream(file).pipe(res)}catch{json(res,404,{error:'Fichier introuvable'})}return
     }
     json(res,404,{error:'Route introuvable'})

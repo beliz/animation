@@ -1,4 +1,4 @@
-# Pingouin Motion Studio — version locale 0.2
+# Pingouin Motion Studio — version locale 0.2.1
 
 ## Utilisation
 
@@ -23,8 +23,10 @@ Prérequis : Node.js 20+ et FFmpeg accessible dans le PATH. Les deux sont déjà
 - Entourage ellipse/rectangle, flèche droite/courbée, souligné simple/double.
 - Sommaire : progression dans une liste (ou chapitre seul). Un seul fichier continu, repères temporels visibles dans l'éditeur.
 - Lecteur vidéo : cadre de lecteur original dans la charte, titre, chaîne, progression et trou transparent au centre pour placer une vidéo en dessous dans Resolve.
-- Recherche Google : mockup original de navigateur, requête tapée progressivement à vitesse réglable, délai et clic de souris optionnels, bruitages de clavier synchronisés. Pas de connexion ni de recherche réelle.
-- Cadre de navigateur : taille, coins, en-tête, titre, adresse, contrôles et couleurs personnalisables ; fenêtre intérieure transparente ou remplie d'une couleur à opacité réglable.
+- Recherche Google : mockup original compact, sans onglets, avec le logo Google, requête tapée progressivement à vitesse réglable, délai et clic de souris optionnels, bruitages de clavier synchronisés. Pas de connexion ni de recherche réelle.
+- Cadre de navigateur : barre unique sans onglets, taille, coins, hauteur de barre, adresse, contrôles et couleurs personnalisables ; fenêtre intérieure transparente ou remplie d'une couleur à opacité réglable. Les coins inférieurs de la découpe alpha suivent les arrondis du cadre.
+
+Le logo Google identifie le service dans une illustration de recherche, sans prétendre à un partenariat ou à une approbation par Google. Source : https://www.google.com/images/branding/googlelogo/2x/googlelogo_color_272x92dp.png ; respecter les consignes d'utilisation de marque de Google.
 
 Les éléments sont des modèles repositionnables et redimensionnables à la souris. L'onglet Style donne les mêmes réglages numériques. Un modèle est édité à la fois, sans système de calques pour cette première version.
 

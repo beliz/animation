@@ -1,5 +1,5 @@
 // Smoke test: renderer calls, PNG streaming, alpha video encoding and synchronized sound.
-import {MODELS,THEME_DEFAULT,getDuration,render,soundEvents,searchTiming} from './public/animations.js';
+import {MODELS,THEME_DEFAULT,getDuration,render,soundEvents,searchTiming,normalizeParams,browserAperture} from './public/animations.js';
 import {effect,SOUND_TYPES} from './public/sound.js';
 import {deflateSync} from 'node:zlib';
 import {spawnSync} from 'node:child_process';
@@ -8,6 +8,11 @@ import assert from 'node:assert/strict';
 const fakeCtx=new Proxy({measureText:s=>({width:String(s).length*18})},{get(o,p){return p in o?o[p]:(()=>{})},set(o,p,v){o[p]=v;return true}});
 for(const m of MODELS){const p=structuredClone(m.defaults);for(const t of [0,.5,getDuration(m.id,p)/2,getDuration(m.id,p)-.05])render(fakeCtx,m.id,p,THEME_DEFAULT,t,1280,720);if(p.sound)assert.ok(soundEvents(m.id,p).length);console.log('Modèle testé :',m.id)}
 const search=structuredClone(MODELS.find(m=>m.id==='search').defaults);
+for(const id of ['browser','search']){
+  const p=normalizeParams(id,{chromeHeight:105,showTab:true,title:'Ancien onglet',cornerRadius:18,strokeWidth:3});
+  assert.equal(p.chromeHeight,64);assert.ok(!('showTab' in p));assert.ok(!('title' in p));
+  const ap=browserAperture(p);assert.deepEqual(ap.radii,[0,0,15,15]);assert.equal(ap.y,-p.frameHeight/2+64);assert.equal(ap.h,p.frameHeight-64-3);
+}
 const timing=searchTiming(search);assert.equal(timing.times.length,Array.from(search.query).length);
 assert.ok(timing.click>timing.end);assert.equal(soundEvents('search',search).at(-1).type,'click');
 search.clickSearch=false;assert.equal(soundEvents('search',search).length,timing.times.length);
@@ -21,6 +26,7 @@ const png=Buffer.concat([Buffer.from([137,80,78,71,13,10,26,10]),chunk('IHDR',he
 process.env.PORT='4321';await import('./server.mjs');await new Promise(r=>setTimeout(r,300));
 let api=async(endpoint,payload)=>{const r=await fetch('http://127.0.0.1:4321/api/'+endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)}),j=await r.json();assert.ok(r.ok,j.error);return j};
 try{
+  const logo=await fetch('http://127.0.0.1:4321/google-logo.png');assert.ok(logo.ok);assert.equal(logo.headers.get('content-type'),'image/png');const logoData=Buffer.from(await logo.arrayBuffer());assert.equal(logoData.readUInt32BE(0),0x89504e47);assert.equal(logoData.readUInt32BE(16),544);assert.equal(logoData.readUInt32BE(20),184);
   const stillResponse=await fetch('http://127.0.0.1:4321/api/still?name=test-alpha',{method:'POST',headers:{'Content-Type':'image/png'},body:png});assert.ok(stillResponse.ok,await stillResponse.clone().text());const still=await stillResponse.json();assert.deepEqual(await fs.readFile(still.path),png);await fs.unlink(still.path);console.log('Export PNG alpha vérifié');
   const {id}=await api('start',{name:'test-alpha',format:'mov',width:w,height:h,fps:25,frames:10,events:[{time:0,type:'key',volume:.45},{time:.1,type:'click',volume:.45}]});
   for(let i=0;i<10;i++){const r=await fetch('http://127.0.0.1:4321/api/frame?id='+id+'&index='+i,{method:'POST',headers:{'Content-Type':'image/png'},body:png});assert.ok(r.ok,await r.text())}
