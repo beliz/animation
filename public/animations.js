@@ -21,7 +21,7 @@ export const MODELS=[
   {id:'circle',name:'Entourage',category:'Annotations',description:'Ellipse ou rectangle dessiné',defaults:base({width:570,height:325,thickness:10,shape:'ellipse',roughness:0.45,duration:3,entry:0.65}),bounds:p=>({w:p.width+60,h:p.height+60}),sound:'marker'},
   {id:'arrow',name:'Flèche',category:'Annotations',description:'Droite ou courbe manuscrite',defaults:base({width:540,height:130,thickness:10,curvature:0.55,duration:3,entry:0.6}),bounds:p=>({w:p.width+95,h:Math.max(p.height+125,200)}),sound:'whoosh'},
   {id:'underline',name:'Souligné',category:'Annotations',description:'Trait ou double trait',defaults:base({width:590,height:32,thickness:10,roughness:0.5,double:false,duration:3,entry:0.52}),bounds:p=>({w:p.width+60,h:140}),sound:'marker'},
-  {id:'chapters',name:'Sommaire animé',category:'Habillage',description:'Progression par chapitre',defaults:base({title:'Au programme',chapters:['Les panneaux','L’onduleur','La batterie','Les résultats'],chapterDuration:3.2,chapterStyle:'list',showNumbers:true,entry:0.5,exit:0.25}),bounds:p=>({w:1390,h:Math.min(950,230+p.chapters.length*112)}),sound:'tick'},
+  {id:'chapters',name:'Sommaire animé',category:'Habillage',description:'Cartes et progression par chapitre',defaults:base({title:'Au programme',showTitle:true,chapters:['Les panneaux','L’onduleur','La batterie','Les résultats'],chapterDuration:3.2,chapterStyle:'list',chapterLayout:'cards',showNumbers:true,showCheck:true,chapterActiveColor:'#F18C16',chapterDoneColor:'#00BED0',chapterPendingColor:'#9AADB9',chapterCardColor:'#F5F8FA',chapterTextColor:'#172F3A',chapterCardOpacity:1,chapterPanel:false,chapterPanelColor:'#122530',chapterPanelOpacity:.88,chapterShadow:true,chapterTypography:'modern',chapterWidth:1270,chapterRowHeight:116,entry:0.5,exit:0.25}),bounds:p=>chapterGeometry(p).bounds,sound:'tick'},
   {id:'player',name:'Lecteur vidéo',category:'Habillage',description:'Mockup player · zone transparente',defaults:base({title:'Comment fonctionne le solaire ?',channel:'Comme un pingouin dans le désert',duration:8,videoImage:'',playerProgress:32,animateProgress:false,progressEnd:56,videoTime:'04:12 / 13:06',showControls:true,showTitle:true,frameColor:'#17242D',frameWidth:1450,frameHeight:810,entry:0.5}),bounds:p=>({w:p.frameWidth+36,h:p.frameHeight+110}),sound:'whoosh'},
   {id:'browser',name:'Cadre de navigateur',category:'Habillage',description:'Fenêtre transparente · PNG ou vidéo',defaults:base({address:'www.comme-un-pingouin-dans-le-desert.fr',frameWidth:1580,frameHeight:875,chromeHeight:64,frameColor:'#17242D',addressColor:'#263946',strokeColor:'#53717E',insideMode:'transparent',insideColor:'#00FF00',insideOpacity:1,frameOpacity:1,showAddress:true,showNav:true,cornerRadius:18,strokeWidth:3,entry:0,exit:0,duration:12,sound:false}),bounds:p=>({w:p.frameWidth+12,h:p.frameHeight+12}),sound:'whoosh'},
   {id:'search',name:'Recherche Google',category:'Web',description:'Saisie progressive et clic optionnel',defaults:base({query:'Est-ce rentable d’installer des panneaux solaires ?',address:'google.com',frameWidth:1560,frameHeight:855,chromeHeight:64,frameColor:'#17242D',addressColor:'#263946',strokeColor:'#53717E',pageColor:'#F7F9FA',searchInk:'#19242D',showBrowser:true,showAddress:true,showNav:true,cornerRadius:18,strokeWidth:3,frameOpacity:1,typingSpeed:16,typingDelay:.45,clickSearch:true,clickDelay:.48,typingSound:true,buttonLabel:'Rechercher',duration:7,entry:.45,exit:.3}),bounds:p=>({w:p.frameWidth+12,h:p.frameHeight+12}),sound:'click'},
@@ -124,19 +124,74 @@ function comments(ctx,p,theme,t,d){
 function circle(ctx,p,theme,t){const q=ease(t/Math.max(.08,p.entry)),points=[],n=145,rough=p.roughness*8;for(let i=0;i<=n;i++){const a=i/n*Math.PI*2;if(p.shape==='rectangle'){const co=Math.cos(a),si=Math.sin(a),s=Math.max(Math.abs(co),Math.abs(si)),x=co/s*p.width/2,y=si/s*p.height/2;points.push([x+rough*Math.sin(i*.22),y+rough*Math.cos(i*.32)])}else{points.push([Math.cos(a-Math.PI/2)*(p.width/2+rough*Math.sin(a*7)),Math.sin(a-Math.PI/2)*(p.height/2+rough*Math.cos(a*5))])}}pathPartial(ctx,points,q,color(p,theme),p.thickness)}
 function arrow(ctx,p,theme,t){const q=ease(t/Math.max(.08,p.entry)),points=[];for(let i=0;i<=100;i++){const u=i/100;points.push([lerp(-p.width/2,p.width/2,u),lerp(p.height/2,-p.height/2,u)-Math.sin(u*Math.PI)*p.curvature*100])}const main=clamp(q/.8);pathPartial(ctx,points,main,color(p,theme),p.thickness);if(q>.8){const a=points.at(-1),b=points.at(-2),angle=Math.atan2(a[1]-b[1],a[0]-b[0]),length=Math.max(40,p.thickness*4.5),z=clamp((q-.8)/.2);for(const s of [-1,1])pathPartial(ctx,[a,[a[0]-length*Math.cos(angle+s*.54),a[1]-length*Math.sin(angle+s*.54)]],z,color(p,theme),p.thickness)}}
 function underline(ctx,p,theme,t){const q=ease(t/Math.max(.08,p.entry)),points=[];for(let i=0;i<=75;i++){const u=i/75;points.push([lerp(-p.width/2,p.width/2,u),Math.sin(u*11)*p.roughness*6+Math.sin(u*Math.PI)*p.height*.4])}pathPartial(ctx,points,p.double?clamp(q*1.5):q,color(p,theme),p.thickness);if(p.double&&q>.66)pathPartial(ctx,points.map(([x,y])=>[x*.99,y+22]),(q-.66)/.34,color(p,theme),p.thickness*.74)}
+export function chapterGeometry(p){
+  const n=Math.max(1,p.chapters.length),focus=p.chapterStyle==='focus',showTitle=p.showTitle!==false&&Boolean(String(p.title??'').trim()),w=clamp(Number(p.chapterWidth)||1270,700,1600),count=focus?1:n,gap=count>=9?9:count>=6?12:18,titleH=showTitle?94:0;
+  const rowH=focus?Math.max(134,Number(p.chapterRowHeight)||116):Math.min(Number(p.chapterRowHeight)||116,(850-titleH-(count-1)*gap)/count);
+  const rowsH=rowH*count+(count-1)*gap,height=titleH+rowsH,top=-height/2;
+  return {w,n,focus,showTitle,gap,rowH,titleH,rowsH,height,top,firstY:top+titleH+rowH/2,bounds:{w:w+84,h:height+84}};
+}
+function badgeInk(hex){
+  const h=hex.replace('#','');if(h.length!==6)return '#FFFFFF';
+  const [r,g,b]=[0,2,4].map(i=>parseInt(h.slice(i,i+2),16)/255);
+  return .2126*r+.7152*g+.0722*b>.56?'#142A35':'#FFFFFF';
+}
+function chapterCard(ctx,p,theme,{x,y,w,h,active,done,i,checkProgress,entryProgress,total}){
+  const layout=p.chapterLayout||'cards',accent=active?p.chapterActiveColor:done?p.chapterDoneColor:p.chapterPendingColor,ink=p.chapterTextColor,badgeColor=badgeInk(accent),badgeSize=Math.min(h*.70,76),rad=layout==='minimal'?h/2:Math.min(20,h*.20),pad=Math.min(20,h*.18),bx=x+pad,cy=y+h/2;
+  const showBadge=p.showNumbers||p.showCheck;
+  ctx.save();
+  // Shadow belongs to the individual card, not the transparent outer canvas.
+  if(p.chapterShadow&&layout!=='minimal'){ctx.shadowColor='#0816213B';ctx.shadowBlur=18;ctx.shadowOffsetY=7}
+  withAlpha(ctx,p.chapterCardOpacity,()=>round(ctx,x,y,w,h,rad,p.chapterCardColor));
+  ctx.shadowBlur=0;ctx.shadowOffsetY=0;
+  // Active state has a crisp accent border and a small animated right-side marker.
+  if(active)round(ctx,x,y,w,h,rad,null,accent,3.5);
+  if(layout==='ribbon'&&showBadge){
+    const tagW=Math.min(126,h*1.14);
+    ctx.save();ctx.beginPath();ctx.roundRect(x,y,w,h,rad);ctx.clip();
+    ctx.fillStyle=accent;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+tagW,y);ctx.lineTo(x+tagW+21,cy);ctx.lineTo(x+tagW,y+h);ctx.lineTo(x,y+h);ctx.closePath();ctx.fill();
+    ctx.restore();
+    if(done&&p.showCheck)pathPartial(ctx,[[x+tagW*.33,cy],[x+tagW*.46,cy+h*.12],[x+tagW*.73,cy-h*.16]],checkProgress,badgeColor,Math.max(3,h*.055));
+    else if(p.showNumbers)txt(ctx,String(i+1).padStart(2,'0'),x+tagW*.52,cy,theme,Math.min(44,h*.40),badgeColor,750,'center','body');
+    else {ctx.fillStyle=badgeColor;ctx.beginPath();ctx.arc(x+tagW*.52,cy,Math.max(3,h*.06),0,Math.PI*2);ctx.fill()}
+    const tx=x+tagW+46;fitText(ctx,p.chapters[i]||'Chapitre',tx,cy,theme,Math.min(51,h*.44),ink,active?700:550,'left',w-(tx-x)-64,p.chapterTypography==='handwriting'?'title':'body');
+  }else{
+    if(layout==='cards'){
+      const markerDistance=Math.min(14,h*.12);
+      round(ctx,x+markerDistance,y+markerDistance,Math.max(5,h*.055),h-2*markerDistance,3,accent);
+    }
+    let tx=x+Math.min(35,h*.32);
+    if(showBadge){
+      const left=layout==='minimal'?x+(h-badgeSize)/2:bx+Math.min(20,h*.15),badgeY=cy-badgeSize/2;
+      round(ctx,left,badgeY,badgeSize,badgeSize,layout==='minimal'?badgeSize/2:Math.min(16,badgeSize*.24),accent);
+      if(done&&p.showCheck)pathPartial(ctx,[[left+badgeSize*.25,cy],[left+badgeSize*.44,cy+badgeSize*.18],[left+badgeSize*.76,cy-badgeSize*.19]],checkProgress,badgeColor,Math.max(3,badgeSize*.074));
+      else if(p.showNumbers)txt(ctx,String(i+1).padStart(2,'0'),left+badgeSize/2,cy,theme,Math.min(42,badgeSize*.53),badgeColor,750,'center','body');
+      else {ctx.fillStyle=badgeColor;ctx.beginPath();ctx.arc(left+badgeSize/2,cy,Math.max(3,badgeSize*.08),0,Math.PI*2);ctx.fill()}
+      tx=left+badgeSize+Math.min(30,h*.23);
+    }
+    fitText(ctx,p.chapters[i]||'Chapitre',tx,cy,theme,Math.min(54,h*.46),ink,active?700:550,'left',w-(tx-x)-Math.min(80,h*.64),p.chapterTypography==='handwriting'?'title':'body');
+  }
+  if(active){
+    const a=clamp(entryProgress),dotR=Math.max(3,Math.min(8,h*.07)),end=x+w-Math.min(32,h*.27);
+    withAlpha(ctx,a,()=>{ctx.fillStyle=accent;ctx.beginPath();ctx.arc(end,cy,dotR,0,Math.PI*2);ctx.fill()});
+  }
+  ctx.restore();
+}
 function chapters(ctx,p,theme,t,d){
-  const n=Math.max(1,p.chapters.length),cd=p.chapterDuration,current=Math.min(n-1,Math.floor(t/cd)),local=t-current*cd,q=ease(local/Math.max(.1,p.entry)),ink=p.ink,accent=color(p,theme),rowH=Math.min(112,670/n),top=-(n*rowH+175)/2;
-  txt(ctx,p.title,-650,top+24,theme,56,ink,700,'left','title',1300);line(ctx,-650,top+84,650,top+84,ink+'60',2);let y0=top+143;
-  if(p.chapterStyle==='focus'){
-    const progress=(current+q)/n;line(ctx,-650,top+112,650,top+112,ink+'40',4);line(ctx,-650,top+112,-650+1300*progress,top+112,accent,7);
-    withAlpha(ctx,q,()=>{txt(ctx,p.showNumbers?String(current+1).padStart(2,'0')+' / '+String(n).padStart(2,'0'):'',0,20,theme,48,accent,600,'center','body');fitText(ctx,p.chapters[current]||'',0,105+(1-q)*25,theme,92,ink,700,'center',1240)});return;
+  const g=chapterGeometry(p),{w,n,focus,showTitle,gap,rowH,top,titleH,firstY,height}=g,cd=Math.max(.5,Number(p.chapterDuration)||3.2),current=Math.min(n-1,Math.floor(t/cd)),local=t-current*cd,q=ease(local/Math.max(.1,p.entry)),x=-w/2;
+  if(p.chapterPanel){withAlpha(ctx,p.chapterPanelOpacity,()=>round(ctx,x-31,top-29,w+62,height+58,30,p.chapterPanelColor))}
+  if(showTitle){
+    const titleY=top+27;
+    fitText(ctx,p.title,x+6,titleY,theme,52,p.ink,700,'left',w-12,p.chapterTypography==='handwriting'?'title':'body');
+    round(ctx,x+6,top+65,70,6,3,p.chapterActiveColor);
+  }
+  if(focus){
+    const cy=firstY;
+    withAlpha(ctx,.25+.75*q,()=>chapterCard(ctx,p,theme,{x:x+(1-q)*18,y:cy-rowH/2,w,h:rowH,active:true,done:false,i:current,checkProgress:1,entryProgress:q,total:n}));
+    return;
   }
   for(let i=0;i<n;i++){
-    const cy=y0+i*rowH,active=i===current,done=i<current;const a=active?1:done?.65:.42;withAlpha(ctx,a,()=>{
-      if(active){round(ctx,-664,cy-rowH*.43,1328,rowH*.86,12,accent+'20',accent+'9a',2);line(ctx,-664,cy-rowH*.41,-664,cy+rowH*.41,accent,7)}
-      if(p.showNumbers){if(done){ctx.lineWidth=4;ctx.strokeStyle=accent;ctx.beginPath();ctx.moveTo(-621,cy);ctx.lineTo(-608,cy+13);ctx.lineTo(-584,cy-15);ctx.stroke()}else txt(ctx,String(i+1).padStart(2,'0'),-603,cy,theme,Math.min(40,rowH*.38),active?accent:ink,650,'center','body')}
-      fitText(ctx,p.chapters[i]||'Chapitre',p.showNumbers?-550:-630,cy+(active?(1-q)*8:0),theme,Math.min(active?53:43,rowH*.55),active?ink:ink,active?700:500,'left',p.showNumbers?1130:1220)
-    })
+    const active=i===current,done=i<current,cy=firstY+i*(rowH+gap),offset=active?(1-q)*14:0,checkProgress=done&&i===current-1?q:1;
+    chapterCard(ctx,p,theme,{x:x+offset,y:cy-rowH/2,w,h:rowH,active,done,i,checkProgress,entryProgress:q,total:n});
   }
 }
 function player(ctx,p,theme,t,d){

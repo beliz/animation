@@ -1,5 +1,5 @@
 // Smoke test: renderer calls, PNG streaming, alpha video encoding and synchronized sound.
-import {MODELS,THEME_DEFAULT,getDuration,render,soundEvents,searchTiming,normalizeParams,browserAperture} from './public/animations.js';
+import {MODELS,THEME_DEFAULT,getDuration,render,soundEvents,searchTiming,normalizeParams,browserAperture,chapterGeometry} from './public/animations.js';
 import {effect,SOUND_TYPES} from './public/sound.js';
 import {deflateSync} from 'node:zlib';
 import {spawnSync} from 'node:child_process';
@@ -8,6 +8,18 @@ import assert from 'node:assert/strict';
 const fakeCtx=new Proxy({measureText:s=>({width:String(s).length*18})},{get(o,p){return p in o?o[p]:(()=>{})},set(o,p,v){o[p]=v;return true}});
 for(const m of MODELS){const p=structuredClone(m.defaults);for(const t of [0,.5,getDuration(m.id,p)/2,getDuration(m.id,p)-.05])render(fakeCtx,m.id,p,THEME_DEFAULT,t,1280,720);if(p.sound)assert.ok(soundEvents(m.id,p).length);console.log('Modèle testé :',m.id)}
 const search=structuredClone(MODELS.find(m=>m.id==='search').defaults);
+const chapterParams=normalizeParams('chapters',{});
+assert.equal(chapterParams.chapterActiveColor,'#F18C16');assert.equal(chapterParams.chapterDoneColor,'#00BED0');
+const withTitle=chapterGeometry(chapterParams);
+chapterParams.showTitle=false;
+assert.ok(chapterGeometry(chapterParams).height<withTitle.height);
+for(const layout of ['cards','ribbon','minimal']){
+  for(const style of ['list','focus']){
+    const p={...chapterParams,chapterLayout:layout,chapterStyle:style,showNumbers:false,chapterPanel:true,chapters:Array.from({length:12},(_,i)=>'Chapitre '+(i+1))};
+    assert.ok(chapterGeometry(p).bounds.h<=1080);
+    for(const t of [0,p.chapterDuration+.1,getDuration('chapters',p)-.1])render(fakeCtx,'chapters',p,THEME_DEFAULT,t,1280,720);
+  }
+}
 for(const id of ['browser','search']){
   const p=normalizeParams(id,{chromeHeight:105,showTab:true,title:'Ancien onglet',cornerRadius:18,strokeWidth:3});
   assert.equal(p.chromeHeight,64);assert.ok(!('showTab' in p));assert.ok(!('title' in p));

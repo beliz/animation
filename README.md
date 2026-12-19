@@ -1,4 +1,4 @@
-# Pingouin Motion Studio — version locale 0.2.1
+# Pingouin Motion Studio — version locale 0.2.2
 
 ## Utilisation
 
@@ -21,7 +21,7 @@ Prérequis : Node.js 20+ et FFmpeg accessible dans le PATH. Les deux sont déjà
 - Graphique : barres, courbe, anneau, données modifiables ou CSV/Excel collées.
 - Commentaires : cartes personnalisables, avatars ou captures importés, placement pseudo-aléatoire reproductible, pop successifs.
 - Entourage ellipse/rectangle, flèche droite/courbée, souligné simple/double.
-- Sommaire : progression dans une liste (ou chapitre seul). Un seul fichier continu, repères temporels visibles dans l'éditeur.
+- Sommaire : progression dans des cartes modernes (cartes, rubans ou minimaliste) ou chapitre seul. Titre facultatif, coches animées, couleurs indépendantes des états actif/terminé/à venir, fonds personnalisables et panneau facultatif. Un seul fichier continu, repères temporels visibles dans l'éditeur.
 - Lecteur vidéo : cadre de lecteur original dans la charte, titre, chaîne, progression et trou transparent au centre pour placer une vidéo en dessous dans Resolve.
 - Recherche Google : mockup original compact, sans onglets, avec le logo Google, requête tapée progressivement à vitesse réglable, délai et clic de souris optionnels, bruitages de clavier synchronisés. Pas de connexion ni de recherche réelle.
 - Cadre de navigateur : barre unique sans onglets, taille, coins, hauteur de barre, adresse, contrôles et couleurs personnalisables ; fenêtre intérieure transparente ou remplie d'une couleur à opacité réglable. Les coins inférieurs de la découpe alpha suivent les arrondis du cadre.
