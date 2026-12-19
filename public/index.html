@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pingouin Motion Studio</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><div class="brand-icon">P<span>·</span></div><div><strong>Pingouin<span class="accent">.</span> Motion Studio</strong><small>Atelier d’animations</small></div></div>
+    <div class="top-actions">
+      <button id="theme-button" class="button secondary"><span>◈</span> Charte graphique</button>
+      <button id="save-variant" class="button secondary">＋ Enregistrer une variante</button>
+      <button id="export-button" class="button primary"><span class="download-icon">↓</span> Exporter</button>
+    </div>
+  </header>
+  <main class="workspace">
+    <aside class="library">
+      <div class="panel-heading"><h2>Bibliothèque</h2><span id="model-count"></span></div>
+      <div class="search"><span>⌕</span><input id="search" placeholder="Rechercher une animation…"></div>
+      <div class="library-scroll" id="library-list"></div>
+      <div class="library-footer"><button id="import-project" class="text-button">↥ Importer un projet</button> <button id="save-project" class="text-button">↧ JSON</button></div>
+    </aside>
+    <section class="stage">
+      <div class="stage-top">
+        <div><div class="breadcrumb">Bibliothèque <span>›</span> <span id="category">Données</span></div><h1 id="model-name">Graphique</h1></div>
+        <div class="stage-tools">
+          <label class="icon-select" title="Fond de prévisualisation"><span>▧</span><select id="preview-bg"><option value="blueprint">Blueprint</option><option value="checker">Damier</option><option value="black">Noir</option><option value="white">Blanc</option><option value="image">Rush importé</option></select></label>
+          <button class="square-button" id="load-reference" title="Importer une image de prévisualisation">＋</button>
+          <button class="square-button toggle-on" id="show-guides" title="Afficher les repères de placement">◎</button>
+        </div>
+      </div>
+      <div class="stage-area">
+        <div class="canvas-wrap" id="canvas-wrap">
+          <canvas id="preview" width="1280" height="720"></canvas>
+          <div class="selection" id="selection" hidden><div class="selection-handle nw"></div><div class="selection-handle ne"></div><div class="selection-handle sw"></div><div class="selection-handle se"></div></div>
+        </div>
+      </div>
+      <div class="stage-caption"><span><span class="status-dot"></span> Prévisualisation en temps réel</span><span id="canvas-size">16:9 · 4K · 25 i/s</span></div>
+      <section class="transport">
+        <div class="transport-top">
+          <button id="play" class="play-button" title="Lecture / pause">▶</button>
+          <button id="restart" class="square-button" title="Revenir au début">↶</button>
+          <span id="timecode" class="timecode">00:00:00</span><span class="muted">/</span><span id="total-time" class="muted timecode">00:08:00</span>
+          <div class="transport-right"><button id="mute" class="square-button" title="Activer / couper le son">♪</button><button id="loop" class="square-button toggle-on" title="Boucle">↻</button></div>
+        </div>
+        <div class="timeline" id="timeline">
+          <div id="ruler" class="ruler"></div>
+          <div class="track"><div id="segment-blocks" class="segment-blocks"></div><div class="playhead" id="playhead"></div><input id="scrub" type="range" min="0" max="199" value="0" step="1" aria-label="Position temporelle"></div>
+          <div id="cut-list" class="cut-list"></div>
+        </div>
+      </section>
+    </section>
+    <aside class="inspector">
+      <div class="panel-heading"><h2>Paramètres</h2><button id="reset-model" class="text-button" title="Réinitialiser les paramètres">Réinitialiser</button></div>
+      <div class="tabs"><button class="active" data-tab="content">Contenu</button><button data-tab="style">Style</button><button data-tab="motion">Animation</button></div>
+      <div class="inspector-scroll" id="inspector-content"></div>
+      <div class="inspector-bottom"><span>Sortie vidéo</span><strong id="output-label">MOV · 3840 × 2160 · 25 i/s</strong></div>
+    </aside>
+  </main>
+  <dialog id="theme-dialog">
+    <div class="dialog-heading"><div><h2>Charte graphique</h2><p>Palette commune et typographie des animations.</p></div><button class="close-dialog square-button" data-close="theme-dialog">×</button></div>
+    <div id="theme-palette" class="palette-editor"></div>
+    <label class="field">Police de titres<select id="theme-font"><option value="handwriting">Manuscrite</option><option value="modern">Moderne</option><option value="technical">Technique</option><option value="custom">Police importée</option></select></label>
+    <label class="field">Police personnalisée <small>DK Lemon ou une autre police que tu possèdes (.ttf, .otf, .woff, .woff2).</small><input type="file" id="font-file" accept=".ttf,.otf,.woff,.woff2"></label>
+    <div id="font-status" class="hint"></div>
+    <div class="dialog-actions"><button class="button primary" data-close="theme-dialog">Terminé</button></div>
+  </dialog>
+  <dialog id="export-dialog">
+    <div class="dialog-heading"><div><h2>Exporter l’animation</h2><p>Fichier vidéo généré sur ton ordinateur.</p></div><button class="close-dialog square-button" data-close="export-dialog">×</button></div>
+    <div class="grid-two"><label class="field">Format<select id="export-format"><option value="png">PNG - Image fixe (alpha)</option><option value="mov" selected>MOV · ProRes 4444 (alpha)</option><option value="mp4">MP4 · H.264 (opaque)</option><option value="webm">WebM · VP9 (alpha)</option></select></label><label class="field">Résolution<select id="export-resolution"><option value="3840">4K · 3840 × 2160</option><option value="1920">Full HD · 1920 × 1080</option><option value="1280">HD · 1280 × 720</option></select></label></div>
+    <div class="grid-two"><label class="field">Images par seconde<select id="export-fps"><option value="25">25 i/s</option><option value="24">24 i/s</option><option value="30">30 i/s</option><option value="50">50 i/s</option><option value="60">60 i/s</option></select></label><label class="field">Nom du fichier<input id="export-name" type="text"></label></div>
+    <div class="hint" id="export-hint">ProRes 4444 conserve la transparence et s’importe directement dans DaVinci Resolve.</div>
+    <div id="export-progress" hidden><div class="progress-track"><div id="progress-fill"></div></div><p id="progress-text"></p></div>
+    <div id="export-result" hidden></div>
+    <div class="dialog-actions"><button id="cancel-export" class="button secondary" hidden>Annuler le rendu</button><button id="render" class="button primary">Démarrer le rendu</button></div>
+  </dialog>
+  <input type="file" id="reference-file" accept="image/*" hidden>
+  <input type="file" id="project-file" accept=".json,application/json" hidden>
+  <div id="toast" class="toast" hidden></div>
+</body>
+</html>

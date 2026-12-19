@@ -1,0 +1,7 @@
+{
+  "name": "pingouin-motion-studio",
+  "version": "0.2.0",
+  "type": "module",
+  "private": true,
+  "scripts": {"start": "node server.mjs --open", "check":"node --check server.mjs && node --check public/app.js && node --check public/animations.js && node --check public/sound.js", "test":"node test-export.mjs"}
+}
